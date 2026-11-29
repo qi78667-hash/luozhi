@@ -1,0 +1,402 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>落纸</title>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<style>
+:root{--fs:18px;--lh:1.9;--indent:0px;--bg:#f6f2ea;--panel:#fffaf2;--panel2:#f0e8d8;--text:#3a352e;--muted:#8a8177;--border:#e3d9c6;--accent:#b07a4a;--accent-text:#fff;--danger:#c0504d;--glass:rgba(255,255,255,0.4)}
+:root[data-theme="dark"]{--bg:#1a1a1c;--panel:#232326;--panel2:#2c2c31;--text:#e6e6e6;--muted:#8a8a8f;--border:#38383d;--accent:#7aa2f7;--accent-text:#fff;--danger:#e06c6c;--glass:rgba(35,35,38,0.4)}
+:root[data-theme="mist"]{--bg:#e8eef2;--panel:#f3f8fb;--panel2:#dbe6ee;--text:#2c3a44;--muted:#71828f;--border:#c8d6e0;--accent:#5a8fb5;--accent-text:#fff;--danger:#c0504d;--glass:rgba(243,248,251,0.4)}
+:root[data-theme="bean"]{--bg:#f5ecea;--panel:#fbf5f4;--panel2:#ecdcd8;--text:#4a3a38;--muted:#9a8582;--border:#e5d2ce;--accent:#b5766a;--accent-text:#fff;--danger:#c0504d;--glass:rgba(251,245,244,0.4)}
+:root[data-theme="sage"]{--bg:#eef1ea;--panel:#f6f8f2;--panel2:#e0e6d8;--text:#35402f;--muted:#7f8a76;--border:#d2dac6;--accent:#7a9560;--accent-text:#fff;--danger:#c0504d;--glass:rgba(246,248,242,0.4)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:system-ui,sans-serif;position:relative}
+#bgImage{position:absolute;top:0;left:0;width:100%;height:100%;background-size:cover;background-position:center;z-index:0;opacity:0.4;pointer-events:none;display:none}
+#app{display:flex;height:100vh;height:100dvh;width:100vw;overflow:hidden;position:relative;z-index:1;flex-direction:column}
+#topNav{display:flex;align-items:center;justify-content:space-between;padding:8px 16px;background:var(--panel);border-bottom:1px solid var(--border);z-index:20}
+.brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:16px;letter-spacing:2px;color:#4A5A6A}
+:root[data-theme="dark"] .brand{color:#a0b0c0}
+.mode-switch{display:flex;background:var(--panel2);border-radius:20px;padding:2px}
+.mode-switch button{border:none;background:transparent;padding:4px 12px;border-radius:18px;font-size:12px;color:var(--muted);cursor:pointer;transition:all .2s}
+.mode-switch button.active{background:var(--panel);color:var(--accent);font-weight:bold;box-shadow:0 2px 6px rgba(0,0,0,0.1)}
+#mainBody{display:flex;flex:1;min-height:0;position:relative}
+#sidebarL{width:260px;flex-shrink:0;background:var(--glass);backdrop-filter:blur(15px);-webkit-backdrop-filter:blur(15px);border-right:1px solid var(--border);display:flex;flex-direction:column;transition:width .2s, transform .2s;position:relative;z-index:10}
+#sidebarL.collapsed{width:50px}
+#sidebarL.collapsed .hide-collapse{display:none}
+#workBar{display:flex;gap:4px;padding:10px;border-bottom:1px solid var(--border);align-items:center;overflow:hidden}
+#workSelect{flex:1;font-weight:600;font-size:14px;max-width:100%;text-overflow:ellipsis}
+#tree{flex:1;overflow-y:auto;padding:8px;overflow-x:hidden}
+.volume{margin-bottom:8px;border-radius:8px;background:var(--panel2);overflow:hidden}
+.volume-head{display:flex;align-items:center;padding:6px 8px;font-size:12px;font-weight:600}
+.volume-name{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chapter-list{background:var(--panel);padding:2px}
+.chapter-item{display:flex;justify-content:space-between;align-items:center;padding:8px;border-radius:4px;font-size:13px;cursor:pointer;margin-bottom:2px}
+.chapter-item.active{background:var(--accent);color:var(--accent-text)}
+.chapter-item.active .ch-words{color:var(--accent-text);opacity:.8}
+.ch-title{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch-words{font-size:11px;color:var(--muted);margin:0 4px}
+.ch-actions button{background:transparent;border:none;font-size:12px;padding:2px;color:var(--muted);cursor:pointer}
+.ch-actions button:hover{color:var(--accent)}
+#content{flex:1;display:flex;flex-direction:column;min-width:0;background:transparent;position:relative;z-index:5}
+#toolbar{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--glass);backdrop-filter:blur(15px);-webkit-backdrop-filter:blur(15px);border-bottom:1px solid var(--border);flex-wrap:wrap;z-index:10}
+#titleInput{flex:1;min-width:120px;font-size:15px;font-weight:600;background:transparent;border:none}
+#stats{font-size:12px;color:var(--muted);white-space:nowrap}
+#saveStatus{font-size:11px;color:var(--muted);white-space:nowrap}
+#editor{flex:1;width:100%;border:0;outline:0;resize:none;padding:24px 32px 80px;background:transparent;color:var(--text);font-size:var(--fs);line-height:var(--lh);text-indent:var(--indent);min-height:0;font-family:var(--font)}
+.typewriter #editor{padding-top:40vh;padding-bottom:40vh}
+#editorWrapper{flex:1;display:flex;min-height:0;position:relative;overflow:hidden}
+#previewPane{flex:1;overflow-y:auto;padding:24px 32px 80px;background:transparent;display:none;font-size:var(--fs);line-height:var(--lh);font-family:var(--font);color:var(--text)}
+#previewPane img{max-width:100%;border-radius:8px;margin:10px 0;display:block;margin-left:auto;margin-right:auto}
+#previewPane blockquote{border-left:4px solid var(--accent);margin:10px 0;padding:8px 12px;color:var(--muted);background:rgba(0,0,0,0.02);border-radius:0 8px 8px 0}
+#essayToolbar{display:none;background:var(--panel2);padding:6px 12px;gap:8px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+#essayToolbar button{background:var(--panel);border:1px solid var(--border);border-radius:4px;padding:4px 8px;font-size:13px;cursor:pointer;min-width:32px}
+#essayToolbar button:hover{background:var(--accent);color:#fff}
+#splitPane{display:none;flex:1;border-left:2px solid var(--accent);background:var(--glass);backdrop-filter:blur(15px);padding:10px;flex-direction:column}
+#splitPane textarea{width:100%;height:100%;border:none;background:transparent;color:var(--muted);font-size:var(--fs);line-height:var(--lh);resize:none;outline:none;text-indent:var(--indent)}
+.resize-handle{width:16px;cursor:col-resize;position:absolute;top:0;bottom:0;z-index:1000;display:flex;align-items:center;justify-content:center;touch-action:none}
+.resize-handle::after{content:'';width:4px;height:40px;background:var(--border);border-radius:4px;transition:background .2s}
+.resize-handle:hover::after, .resize-handle:active::after{background:var(--accent)}
+#handleL{right:-8px}
+#handleR{left:-8px}
+#sidebarR{width:280px;flex-shrink:0;background:var(--glass);backdrop-filter:blur(15px);-webkit-backdrop-filter:blur(15px);border-left:1px solid var(--border);display:flex;flex-direction:column;transition:width .2s, transform .2s;position:relative;z-index:10}
+#sidebarR.collapsed{width:50px}
+#sidebarR.collapsed .hide-collapse{display:none}
+.right-tabs{display:flex;border-bottom:1px solid var(--border);background:var(--panel2)}
+.right-tabs button{flex:1;border:none;background:transparent;padding:10px 0;font-size:12px;border-bottom:2px solid transparent;border-radius:0}
+.right-tabs button.active{border-bottom-color:var(--accent);font-weight:bold;color:var(--accent)}
+.tab-content{display:none;flex:1;overflow-y:auto;padding:10px;flex-direction:column}
+.tab-content.active{display:flex}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:2000;padding:20px}
+.modal.hidden{display:none}
+.modal-box{background:var(--panel);border-radius:12px;padding:20px;width:100%;max-width:400px;max-height:90vh;overflow-y:auto;box-shadow:0 10px 30px rgba(0,0,0,.2)}
+.modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
+.essay-item{padding:10px;background:var(--panel);border:1px solid var(--border);border-radius:8px;margin-bottom:8px;font-size:14px;cursor:pointer}
+.essay-item.active{border-color:var(--accent);background:var(--panel2);font-weight:bold}
+.hidden-arrow{position:absolute;top:50%;transform:translateY(-50%);width:20px;height:40px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:1000;font-size:12px;opacity:0;transition:opacity .2s}
+#app.left-hidden #sidebarL{transform:translateX(-100%);width:0}
+#app.left-hidden #arrowL{opacity:1;left:0}
+#app.right-hidden #sidebarR{transform:translateX(100%);width:0}
+#app.right-hidden #arrowR{opacity:1;right:0}
+#arrowL{left:-20px;border-radius:0 8px 8px 0}
+#arrowR{right:-20px;border-radius:8px 0 0 8px}
+.icon-btn{width:28px;height:28px;padding:0;display:flex;align-items:center;justify-content:center;border:none;background:transparent}
+.panel-header{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid var(--border);font-size:12px;color:var(--muted);font-weight:600}
+button, select, input[type="text"], input[type="search"], input[type="number"] { background: var(--panel); border: 1px solid var(--border); border-radius: 6px; transition: all 0.2s; padding:4px 8px; font-size:13px; color:var(--text); outline:none;}
+button:hover { background: var(--panel2); }
+#exportPreviewBox{position:absolute;left:-9999px;top:0;width:800px;background:var(--bg);padding:40px;color:var(--text);font-size:var(--fs);line-height:var(--lh);font-family:var(--font)}
+#exportPreviewBox img{max-width:100%;border-radius:8px;margin:10px 0;display:block;margin-left:auto;margin-right:auto}
+#exportPreviewBox blockquote{border-left:4px solid var(--accent);margin:10px 0;padding:8px 12px;color:var(--muted);background:rgba(0,0,0,0.02);border-radius:0 8px 8px 0}
+.watermark{position:absolute;bottom:20px;right:30px;font-size:14px;color:var(--text);opacity:0.4;font-family:sans-serif;letter-spacing:2px}
+@media(max-width:820px){
+  #sidebarL,#sidebarR{position:absolute;top:0;bottom:0;z-index:1000;width:80%!important;max-width:300px}
+  #sidebarL{left:-100%;background:var(--panel)}
+  #sidebarR{right:-100%;background:var(--panel)}
+  #app.show-left #sidebarL{left:0}
+  #app.show-right #sidebarR{right:0}
+  #app.left-hidden #sidebarL,#app.right-hidden #sidebarR{display:none}
+  .resize-handle{display:none}
+}
+</style>
+</head>
+<body>
+<div id="bgImage"></div>
+<div id="exportPreviewBox"></div>
+<div id="app">
+  <div id="topNav">
+    <div class="brand"><svg viewBox="0 0 100 100" width="24" height="24" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M 30 20 L 30 75 L 70 75" /><path d="M 30 75 L 45 60" opacity="0.4" /></svg>落纸</div>
+    <div class="mode-switch">
+      <button id="btnModeNovel" class="active" onclick="switchMode('novel')">✍️ 小说台</button>
+      <button id="btnModeEssay" onclick="switchMode('essay')">🍃 随笔</button>
+    </div>
+    <button class="icon-btn" onclick="openSettings()">⚙</button>
+  </div>
+
+  <div id="mainBody">
+    <div id="arrowL" class="hidden-arrow" onclick="toggleSidebar('L')">▶</div>
+    <div id="arrowR" class="hidden-arrow" onclick="toggleSidebar('R')">◀</div>
+
+    <aside id="sidebarL">
+      <div class="resize-handle" id="handleL"></div>
+      <div id="novelSidebar" style="display:flex;flex-direction:column;height:100%">
+        <div class="panel-header"><span class="hide-collapse">作品与大纲</span><button class="icon-btn" onclick="toggleSidebar('L', true)">◀</button></div>
+        <div id="workBar" class="hide-collapse">
+          <select id="workSelect" onchange="changeWork(this.value)"></select>
+          <button class="icon-btn" onclick="editWork('new')">＋</button>
+          <button class="icon-btn" onclick="editWork('edit')">✎</button>
+        </div>
+        <div style="padding:8px;border-bottom:1px solid var(--border)" class="hide-collapse">
+          <input type="search" id="searchInput" placeholder="搜索章节/正文..." style="width:100%" oninput="doSearch()">
+        </div>
+        <div id="searchResults" style="display:none;overflow-y:auto;flex:1;padding:8px"></div>
+        <div id="tree"></div>
+        <div style="padding:8px;text-align:center" class="hide-collapse"><button onclick="newVolume()" style="width:100%">＋ 新建卷</button></div>
+      </div>
+      <div id="essaySidebar" style="display:none;flex-direction:column;height:100%">
+        <div class="panel-header"><span class="hide-collapse">随笔集</span><button class="icon-btn" onclick="toggleSidebar('L', true)">◀</button></div>
+        <div style="padding:8px" class="hide-collapse"><button onclick="addEssay()" style="width:100%">＋ 新建随笔</button></div>
+        <div id="essayList"></div>
+      </div>
+    </aside>
+    <div id="content">
+      <header id="toolbar">
+        <button class="icon-btn" onclick="toggleSidebar('L')">☰</button>
+        <input type="text" id="titleInput" placeholder="标题..." oninput="scheduleSave()">
+        <button id="btnUndo" onclick="doUndo()" style="font-size:12px;padding:4px 6px">⬅ 撤销</button>
+        <button id="btnRedo" onclick="doRedo()" style="font-size:12px;padding:4px 6px">➡ 恢复</button>
+        <span id="stats">0 字</span>
+        <span id="saveStatus"></span>
+        <button class="icon-btn" onclick="toggleSplit()" title="双开">◫</button>
+        <button class="icon-btn" onclick="toggleSidebar('R')">⏱</button>
+      </header>
+      <div id="essayToolbar">
+        <button onclick="insertMD('**','**')"><b>B</b></button>
+        <button onclick="insertMD('*','*')"><i>I</i></button>
+        <button onclick="insertMD('~~','~~')"><s>U</s></button>
+        <button onclick="insertMD('# ','')">H1</button>
+        <button onclick="insertMD('> ','')">❝</button>
+        <button onclick="triggerImgUpload()">🖼️</button>
+        <button onclick="togglePreview()">👁️ 预览</button>
+        <button onclick="openExportModal()">📸 导出图</button>
+        <button style="color:var(--accent);font-weight:bold" onclick="toggleHelp()">?</button>
+        <input type="file" id="imgUploader" accept="image/*" style="display:none" onchange="insertImage(this)">
+      </div>
+      <div id="mdHelp" style="display:none;padding:10px;background:var(--panel2);font-size:12px">
+        **文字** ➡️ 加粗 | *文字* ➡️ 斜体 | # 文字 ➡️ 标题 | > 文字 ➡️ 引用
+      </div>
+      <div id="editorWrapper">
+        <textarea id="editor" placeholder="开始落笔..." spellcheck="false" oninput="onEditorInput()"></textarea>
+        <div id="previewPane"></div>
+        <div id="splitPane">
+          <div style="display:flex;justify-content:space-between;margin-bottom:8px"><select id="splitSelect" onchange="loadSplit()" style="flex:1"></select><button onclick="toggleSplit()">关闭</button></div>
+          <textarea id="splitEditor" readonly></textarea>
+        </div>
+      </div>
+    </div>
+
+    <aside id="sidebarR">
+      <div class="resize-handle" id="handleR"></div>
+      <div class="panel-header"><button class="icon-btn" onclick="toggleSidebar('R', true)">▶</button><span class="hide-collapse">灵感宝库</span></div>
+      <div class="right-tabs hide-collapse">
+        <button class="active" onclick="switchTab('timeline')">时间线</button>
+        <button onclick="switchTab('drafts')">草稿</button>
+        <button onclick="switchTab('annos')">批注</button>
+        <button onclick="switchTab('history')">历史</button>
+      </div>
+      <div id="tab-timeline" class="tab-content active hide-collapse"><button onclick="addTimeline()" style="margin-bottom:10px">＋ 事件</button><div id="timelineList"></div></div>
+      <div id="tab-drafts" class="tab-content hide-collapse"><button onclick="addDraft()" style="margin-bottom:10px">＋ 灵感</button><div id="draftList"></div></div>
+      <div id="tab-annos" class="tab-content hide-collapse"><button onclick="addAnno()" style="margin-bottom:10px">＋ 批注</button><div id="annoList"></div></div>
+      <div id="tab-history" class="tab-content hide-collapse"><div id="historyList"></div></div>
+    </aside>
+  </div>
+</div>
+<div class="modal hidden" id="workModal"><div class="modal-box"><h3 id="workModalTitle">作品信息</h3><input type="text" id="workTitleInput" placeholder="作品名称" style="width:100%;margin:10px 0;padding:8px"><textarea id="workDescInput" placeholder="简介..." style="width:100%;height:80px;margin-bottom:10px;padding:8px;resize:none"></textarea><div style="margin-bottom:10px"><label>封面图：</label><input type="file" id="workCoverInput" accept="image/*" style="width:100%;margin-top:4px"></div><div class="modal-actions"><button onclick="closeWorkModal()">取消</button><button onclick="submitWork()" style="background:var(--accent);color:#fff">保存</button></div></div></div>
+<div class="modal hidden" id="modal"><div class="modal-box"><h3 id="modalTitle"></h3><textarea id="modalInput" style="width:100%;height:80px;margin-top:10px;resize:none"></textarea><div class="modal-actions"><button onclick="closeModal()">取消</button><button onclick="submitModal()" style="background:var(--accent);color:#fff">确定</button></div></div></div>
+<div class="modal hidden" id="exportModal"><div class="modal-box"><h3>📸 导出精美图片</h3>
+  <div style="margin:10px 0"><label>图片比例：</label><select id="exportRatio" style="width:100%;margin-top:4px"><option value="long">📱 手机长图 (字多推荐)</option><option value="3:4">🟥 3:4 竖图 (小红书)</option><option value="1:1">⬛ 1:1 方图 (明信片)</option></select></div>
+  <div style="margin:10px 0"><label><input type="checkbox" id="exportWatermark" checked> 添加「落纸」水印</label></div>
+  <div class="modal-actions"><button onclick="closeExportModal()">取消</button><button onclick="generateImage()" style="background:var(--accent);color:#fff">生成图片</button></div>
+</div></div>
+<div class="modal hidden" id="settingsModal"><div class="modal-box"><h3>设置</h3>
+  <div style="margin:10px 0"><label>主题：</label><select onchange="setTheme(this.value)" id="themeSelect" style="width:100%"><option value="warm">暖白</option><option value="dark">深色</option><option value="mist">雾蓝</option><option value="bean">豆沙粉</option><option value="sage">鼠尾草绿</option></select></div>
+  <div style="margin:10px 0"><label>字体：</label><select onchange="setStyle('font', this.value)" id="fontSelect" style="width:100%"><option value="system-ui, sans-serif">系统默认</option><option value="'LXGW WenKai', 'Kaiti SC', serif">霞鹜文楷</option><option value="'Songti SC', serif">宋体</option></select></div>
+  <div style="margin:10px 0"><label>字号：</label><input type="range" id="fsRange" min="14" max="30" oninput="setStyle('fs', this.value)" style="width:100%"></div>
+  <div style="margin:10px 0"><label>行距：</label><input type="range" id="lhRange" min="1.4" max="2.4" step="0.1" oninput="setStyle('lh', this.value)" style="width:100%"></div>
+  <div style="margin:10px 0"><label>首行缩进：</label><select id="indentSelect" onchange="setStyle('indent', this.value)" style="width:100%"><option value="0px">无缩进</option><option value="2em">缩进 2 字符</option></select></div>
+  <div style="margin:10px 0"><label><input type="checkbox" id="typewriterCheck" onchange="toggleTypewriter(this.checked)"> 打字机模式</label></div>
+  <div style="margin:10px 0"><label>今日码字目标：</label><input type="number" id="goalInput" value="3000" style="width:100%" onchange="setGoal(this.value)"></div>
+  <div style="margin:10px 0"><label>背景图片：</label><input type="file" accept="image/*" onchange="uploadBg(this)" style="width:100%"></div>
+  <div style="margin:10px 0"><label>背景透明度：</label><input type="range" id="bgOpacity" min="0.1" max="1" step="0.05" oninput="setStyle('bgOp', this.value)" style="width:100%"></div>
+  <div style="margin:15px 0;display:flex;gap:10px"><button onclick="exportData()">备份数据</button><button onclick="document.getElementById('fileInput').click()">导入数据</button><input type="file" id="fileInput" style="display:none" onchange="importData(this)" accept=".json"></div>
+  <div class="modal-actions"><button onclick="closeSettings()">关闭</button></div>
+</div></div>
+
+<script>
+window.onerror = function(msg, url, line) { alert("出错啦：\n" + msg + "\n行号: " + line); return false; };
+let dbData = { works: [], curW: null, curC: null, timeline: [], drafts: [], annos: [], essays: [], curEssay: null, mode: 'novel', dailyWords: 0, lastDate: '' };
+const $ = id => document.getElementById(id);
+let db;
+function openDB() { return new Promise((resolve) => { try { let req = indexedDB.open('luozhi_db', 1); req.onupgradeneeded = e => { let d = e.target.result; if(!d.objectStoreNames.contains('main')) d.createObjectStore('main'); }; req.onsuccess = e => { db = e.target.result; resolve(); }; req.onerror = () => { db = null; resolve(); }; } catch(e) { db = null; resolve(); } }); }
+function dbGet(key) { return new Promise(res => { if(!db) { res(JSON.parse(localStorage.getItem(key))); return; } let req = db.transaction('main').objectStore('main').get(key); req.onsuccess = () => res(req.result); req.onerror = () => res(JSON.parse(localStorage.getItem(key))); }); }
+function dbPut(key, val) { return new Promise(res => { if(!db) { localStorage.setItem(key, JSON.stringify(val)); res(); return; } let req = db.transaction('main','readwrite').objectStore('main').put(val, key); req.onsuccess = () => res(); }); }
+
+async function initData() {
+  await openDB();
+  let saved = await dbGet('writer_data_v4');
+  if(!saved) {
+    let old = localStorage.getItem('writer_data_v4');
+    if(old) { saved = JSON.parse(old); await dbPut('writer_data_v4', saved); alert('已自动为您搬家至新仓库！'); }
+  }
+  if(saved) {
+    dbData = Object.assign(dbData, saved);
+    if(!dbData.essays) dbData.essays = [];
+    if(!dbData.dailyWords) dbData.dailyWords = 0;
+    if(!dbData.lastDate) dbData.lastDate = new Date().toLocaleDateString();
+  } else {
+    let wId = Date.now().toString();
+    dbData.works = [{ id: wId, title: '我的新书', desc: '', cover: '', volumes: [{ id: wId+'v1', title: '第一卷', chapters: [{ id: wId+'c1', title: '第一章', content: '', history: [] }] }] }];
+    dbData.curW = wId; dbData.curC = wId+'c1'; dbData.lastDate = new Date().toLocaleDateString();
+    await saveData();
+  }
+  applySettings(); switchMode(dbData.mode || 'novel', true); renderWorks(); renderTree(); openChapter(dbData.curC); renderEssays(); updateGoalUI(); setTimeout(initResize, 500);
+}
+async function saveData() {
+  let today = new Date().toLocaleDateString();
+  if(dbData.lastDate !== today) { dbData.dailyWords = 0; dbData.lastDate = today; }
+  await dbPut('writer_data_v4', dbData); 
+  $('saveStatus').textContent = '已保存 ' + new Date().toLocaleTimeString('zh-CN', {hour:'2-digit', minute:'2-digit'});
+  updateGoalUI();
+}
+
+let undoStack = [], redoStack = [], isUndoRedo = false;
+function pushUndo() { if(isUndoRedo) return; let txt = $('editor').value; if(undoStack.length === 0 || undoStack[undoStack.length-1] !== txt) { undoStack.push(txt); if(undoStack.length > 50) undoStack.shift(); redoStack = []; } }
+function doUndo() { if(undoStack.length > 1) { isUndoRedo = true; redoStack.push(undoStack.pop()); $('editor').value = undoStack[undoStack.length-1]; onEditorInput(); setTimeout(() => isUndoRedo = false, 100); } }
+function doRedo() { if(redoStack.length > 0) { isUndoRedo = true; let txt = redoStack.pop(); undoStack.push(txt); $('editor').value = txt; onEditorInput(); setTimeout(() => isUndoRedo = false, 100); } }
+function applySettings() {
+  let st = JSON.parse(localStorage.getItem('writer_settings_v4') || '{}');
+  if(st.theme) { document.documentElement.dataset.theme = st.theme; $('themeSelect').value = st.theme; }
+  if(st.fs) { document.documentElement.style.setProperty('--fs', st.fs + 'px'); $('fsRange').value = st.fs; }
+  if(st.lh) { document.documentElement.style.setProperty('--lh', st.lh); $('lhRange').value = st.lh; }
+  if(st.indent) { document.documentElement.style.setProperty('--indent', st.indent); $('indentSelect').value = st.indent; }
+  if(st.font) { document.documentElement.style.setProperty('--font', st.font); $('fontSelect').value = st.font; }
+  if(st.bg) { $('bgImage').style.backgroundImage = `url(${st.bg})`; $('bgImage').style.display = 'block'; }
+  if(st.bgOp) { $('bgImage').style.opacity = st.bgOp; $('bgOpacity').value = st.bgOp; }
+  if(st.tw) { $('typewriterCheck').checked = true; document.body.classList.add('typewriter'); } else { $('typewriterCheck').checked = false; document.body.classList.remove('typewriter'); }
+  if(st.goal) { $('goalInput').value = st.goal; }
+}
+function setTheme(v) { let st = JSON.parse(localStorage.getItem('writer_settings_v4')||'{}'); st.theme=v; localStorage.setItem('writer_settings_v4', JSON.stringify(st)); applySettings(); }
+function setStyle(k, v) { let st = JSON.parse(localStorage.getItem('writer_settings_v4')||'{}'); st[k]=v; localStorage.setItem('writer_settings_v4', JSON.stringify(st)); applySettings(); }
+function toggleTypewriter(c) { let st = JSON.parse(localStorage.getItem('writer_settings_v4')||'{}'); st.tw=c; localStorage.setItem('writer_settings_v4', JSON.stringify(st)); applySettings(); }
+function setGoal(v) { let st = JSON.parse(localStorage.getItem('writer_settings_v4')||'{}'); st.goal=parseInt(v)||3000; localStorage.setItem('writer_settings_v4', JSON.stringify(st)); applySettings(); updateGoalUI(); }
+function uploadBg(input) { let file = input.files[0]; if(!file) return; let reader = new FileReader(); reader.onload = e => { let st = JSON.parse(localStorage.getItem('writer_settings_v4')||'{}'); st.bg=e.target.result; st.bgOp=0.4; localStorage.setItem('writer_settings_v4', JSON.stringify(st)); applySettings(); }; reader.readAsDataURL(file); }
+function updateGoalUI() { let st = JSON.parse(localStorage.getItem('writer_settings_v4')||'{}'); let target = st.goal || 3000; let words = dbData.dailyWords || 0; $('goalText').innerHTML = `今日: ${words} / ${target} 字<div class="goal-bar"><div class="goal-fill" style="width:${Math.min(100, (words / target) * 100)}%"></div></div>`; }
+
+function switchMode(m, init) {
+  dbData.mode = m; if(!init) saveData();
+  if(m === 'novel') { $('btnModeNovel').classList.add('active'); $('btnModeEssay').classList.remove('active'); $('novelSidebar').style.display = 'flex'; $('essaySidebar').style.display = 'none'; $('essayToolbar').style.display = 'none'; $('previewPane').style.display = 'none'; $('editor').style.display = 'block'; $('splitPane').style.display = 'none'; openChapter(dbData.curC); } 
+  else { $('btnModeNovel').classList.remove('active'); $('btnModeEssay').classList.add('active'); $('novelSidebar').style.display = 'none'; $('essaySidebar').style.display = 'flex'; $('essayToolbar').style.display = 'flex'; $('previewPane').style.display = 'none'; $('editor').style.display = 'block'; $('splitPane').style.display = 'none'; openEssay(dbData.curEssay); }
+}
+function renderEssays() { let list = $('essayList'); list.innerHTML = ''; dbData.essays.forEach(e => { let div = document.createElement('div'); div.className = 'essay-item' + (e.id === dbData.curEssay ? ' active' : ''); div.textContent = e.title; div.onclick = () => openEssay(e.id); list.appendChild(div); }); }
+function addEssay() { openModal('新建随笔', '', val => { if(!val) return; let id = Date.now().toString(); dbData.essays.push({ id, title: val, content: '' }); dbData.curEssay = id; saveData(); renderEssays(); openEssay(id); }); }
+function openEssay(id) { if(!id) { $('editor').value = ''; $('titleInput').value = ''; return; } let e = dbData.essays.find(x => x.id === id); if(!e) return; dbData.curEssay = id; $('editor').value = e.content || ''; $('titleInput').value = e.title; updateStats(); undoStack = []; pushUndo(); }
+function togglePreview() { let p = $('previewPane'), ed = $('editor'); if(p.style.display === 'none') { p.innerHTML = parseMD(ed.value); p.style.display = 'block'; ed.style.display = 'none'; } else { p.style.display = 'none'; ed.style.display = 'block'; } }
+function toggleHelp() { let h = $('mdHelp'); h.style.display = h.style.display === 'block' ? 'none' : 'block'; }
+function insertMD(before, after) { let ed = $('editor'); let start = ed.selectionStart; let end = ed.selectionEnd; let text = ed.value; let sel = text.substring(start, end); ed.value = text.substring(0, start) + before + sel + after + text.substring(end); ed.focus(); ed.selectionStart = start + before.length; ed.selectionEnd = start + before.length + sel.length; onEditorInput(); }
+function triggerImgUpload() { $('imgUploader').click(); }
+function insertImage(input) { let file = input.files[0]; if(!file) return; let reader = new FileReader(); reader.onload = e => { let img = new Image(); img.onload = () => { let canvas = document.createElement('canvas'); let ctx = canvas.getContext('2d'); let maxW = 800; let w = img.width, h = img.height; if(w > maxW) { h = h * maxW / w; w = maxW; } canvas.width = w; canvas.height = h; ctx.drawImage(img, 0, 0, w, h); insertMD(`![图片](${canvas.toDataURL('image/jpeg', 0.7)})`, ''); input.value = ''; }; img.src = e.target.result; }; reader.readAsDataURL(file); }
+function parseMD(text) { return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/^### (.*$)/gim, '<h3>$1</h3>').replace(/^## (.*$)/gim, '<h2>$1</h2>').replace(/^# (.*$)/gim, '<h1>$1</h1>').replace(/^\> (.*$)/gim, '<blockquote>$1</blockquote>').replace(/\*\*(.*?)\*\*/gim, '<b>$1</b>').replace(/\*(.*?)\*/gim, '<i>$1</i>').replace(/~~(.*?)~~/gim, '<s>$1</s>').replace(/!\[.*?\]\((.*?)\)/gim, "<img src='$1' />").replace(/\n/gim, '<br>'); }
+
+function openExportModal() { $('exportModal').classList.remove('hidden'); } function closeExportModal() { $('exportModal').classList.add('hidden'); }
+function generateImage() {
+  let ratio = $('exportRatio').value, watermark = $('exportWatermark').checked; let content = $('editor').value;
+  let box = $('exportPreviewBox');
+  let w = 800; let h = ratio === 'long' ? 'auto' : (ratio === '3:4' ? 1066 : 800);
+  box.style.width = w + 'px'; box.style.height = h + 'px'; box.style.overflow = 'hidden';
+  let html = parseMD(content);
+  if(watermark) html += `<div class="watermark">落纸</div>`;
+  box.innerHTML = html;
+  html2canvas(box, { scale: 2, backgroundColor: getComputedStyle(document.body).getPropertyValue('--bg') }).then(canvas => {
+    let a = document.createElement('a'); a.href = canvas.toDataURL('image/jpeg', 0.9); a.download = `落纸_${$('titleInput').value||'随笔'}.jpg`; a.click(); closeExportModal();
+  });
+}
+function toggleSplit() { let main = $('content'); let pane = $('splitPane'); if(pane.style.display === 'none' || !pane.style.display) { pane.style.display = 'flex'; $('editor').style.flex = '1'; updateSplitSelect(); } else { pane.style.display = 'none'; } }
+function updateSplitSelect() { let sel = $('splitSelect'); sel.innerHTML = ''; let work = dbData.works.find(w => w.id === dbData.curW); if(!work) return; work.volumes.forEach(v => { v.chapters.forEach(c => { let o = document.createElement('option'); o.value = c.id; o.textContent = c.title; if(c.id !== dbData.curC && sel.options.length === 0) sel.value = c.id; sel.appendChild(o); }); }); loadSplit(); }
+function loadSplit() { let cid = $('splitSelect').value; let work = dbData.works.find(w => w.id === dbData.curW); if(!work) return; let ch = null; work.volumes.forEach(v => { let f = v.chapters.find(c => c.id === cid); if(f) ch = f; }); $('splitEditor').value = ch ? (ch.content || '暂无内容') : ''; }
+
+function renderWorks() { let sel = $('workSelect'); sel.innerHTML = ''; dbData.works.forEach(w => { let o = document.createElement('option'); o.value = w.id; o.textContent = w.title; if(w.id === dbData.curW) o.selected = true; sel.appendChild(o); }); }
+function changeWork(wid) { dbData.curW = wid; let w = dbData.works.find(x=>x.id===wid); if(w && w.volumes[0] && w.volumes[0].chapters[0]) openChapter(w.volumes[0].chapters[0].id); saveData(); renderTree(); }
+function renderTree() {
+  let tree = $('tree'); tree.innerHTML = ''; let work = dbData.works.find(w => w.id === dbData.curW); if(!work) return;
+  work.volumes.forEach(v => {
+    let div = document.createElement('div'); div.className = 'volume';
+    div.innerHTML = `<div class="volume-head hide-collapse"><span class="volume-name">${v.title}</span><button class="icon-btn" onclick="addChapter('${v.id}')">＋</button></div>`;
+    let list = document.createElement('div'); list.className = 'chapter-list';
+    v.chapters.forEach((c, idx) => {
+      let item = document.createElement('div'); item.className = 'chapter-item' + (c.id === dbData.curC ? ' active' : '');
+      item.innerHTML = `<span class="ch-title">${c.title}</span><span class="ch-words">${(c.content||'').replace(/\s/g,'').length}</span><div class="ch-actions"><button onclick="moveChapter('${v.id}',${idx},-1)" title="上移">↑</button><button onclick="moveChapter('${v.id}',${idx},1)" title="下移">↓</button></div>`;
+      item.onclick = (e) => { if(e.target.tagName !== 'BUTTON') openChapter(c.id); };
+      list.appendChild(item);
+    });
+    div.appendChild(list); tree.appendChild(div);
+  });
+}
+function moveChapter(vid, idx, dir) { let work = dbData.works.find(w => w.id === dbData.curW); if(!work) return; let v = work.volumes.find(x => x.id === vid); if(!v) return; let target = idx + dir; if(target < 0 || target >= v.chapters.length) return; let temp = v.chapters[idx]; v.chapters[idx] = v.chapters[target]; v.chapters[target] = temp; saveData(); renderTree(); }
+
+function doSearch() {
+  let q = $('searchInput').value.trim().toLowerCase(); let resBox = $('searchResults'), tree = $('tree');
+  if(!q) { resBox.style.display = 'none'; tree.style.display = 'block'; return; }
+  tree.style.display = 'none'; resBox.style.display = 'block'; resBox.innerHTML = '';
+  let work = dbData.works.find(w => w.id === dbData.curW); if(!work) return;
+  let found = false;
+  work.volumes.forEach(v => { v.chapters.forEach(c => { if(c.content.toLowerCase().includes(q) || c.title.toLowerCase().includes(q)) { found = true; let div = document.createElement('div'); div.className = 'search-res'; let idx = c.content.toLowerCase().indexOf(q); let snippet = c.content.substring(Math.max(0, idx-10), idx+20); div.innerHTML = `<b>${c.title}</b><br><span style="font-size:11px;color:var(--muted)">...${snippet}...</span>`; div.onclick = () => { openChapter(c.id); $('searchInput').value = ''; doSearch(); }; resBox.appendChild(div); } }); });
+  if(!found) resBox.innerHTML = '<div style="padding:10px;font-size:12px;color:var(--muted)">没有找到包含该词的章节</div>';
+}
+function openChapter(cid) { if(!cid) return; let work = dbData.works.find(w => w.id === dbData.curW); if(!work) return; let ch = null; work.volumes.forEach(v => { let f = v.chapters.find(c => c.id === cid); if(f) ch = f; }); if(!ch) return; dbData.curC = cid; $('editor').value = ch.content || ''; $('titleInput').value = ch.title; updateStats(); renderTree(); renderHistory(); undoStack = []; pushUndo(); }
+function onEditorInput() {
+  let text = $('editor').value; if(!isUndoRedo) pushUndo();
+  if(dbData.mode === 'novel') { let work = dbData.works.find(w => w.id === dbData.curW); if(work) work.volumes.forEach(v => { let ch = v.chapters.find(c => c.id === dbData.curC); if(ch) ch.content = text; }); }
+  else { let e = dbData.essays.find(x => x.id === dbData.curEssay); if(e) e.content = text; }
+  updateStats(); clearTimeout(window.saveTimer); $('saveStatus').textContent = '输入中...'; window.saveTimer = setTimeout(saveData, 800);
+}
+function scheduleSave() { onEditorInput(); let title = $('titleInput').value; if(dbData.mode === 'novel') { let work = dbData.works.find(w => w.id === dbData.curW); if(work) work.volumes.forEach(v => { let ch = v.chapters.find(c => c.id === dbData.curC); if(ch) ch.title = title; }); renderTree(); } else { let e = dbData.essays.find(x => x.id === dbData.curEssay); if(e) e.title = title; renderEssays(); } }
+function updateStats() { let txt = $('editor').value; $('stats').textContent = txt.replace(/\s/g,'').length + ' 字'; }
+
+function editWork(mode) { if(mode === 'edit') { let w = dbData.works.find(x => x.id === dbData.curW); if(!w) return; $('workTitleInput').value = w.title; $('workDescInput').value = w.desc || ''; $('workModalTitle').textContent = '编辑作品'; } else { $('workTitleInput').value = ''; $('workDescInput').value = ''; $('workModalTitle').textContent = '新建作品'; } $('workModal').classList.remove('hidden'); }
+function closeWorkModal() { $('workModal').classList.add('hidden'); }
+function submitWork() { let title = $('workTitleInput').value.trim() || '未命名'; let desc = $('workDescInput').value.trim(); let file = $('workCoverInput').files[0]; let saveIt = (cover) => { if($('workModalTitle').textContent === '新建作品') { let id = Date.now().toString(); dbData.works.push({ id, title, desc, cover, volumes: [{ id: id+'v', title: '第一卷', chapters: [{ id: id+'c', title: '第一章', content: '', history: [] }] }] }); dbData.curW = id; dbData.curC = id+'c'; renderWorks(); renderTree(); openChapter(dbData.curC); } else { let w = dbData.works.find(x => x.id === dbData.curW); if(w) { w.title = title; w.desc = desc; if(cover) w.cover = cover; renderWorks(); } } saveData(); closeWorkModal(); }; if(file) { let reader = new FileReader(); reader.onload = e => saveIt(e.target.result); reader.readAsDataURL(file); } else { saveIt(null); } }
+function newVolume() { openModal('新建卷', '', val => { if(!val) return; let w = dbData.works.find(x => x.id === dbData.curW); if(!w) return; w.volumes.push({ id: Date.now().toString(), title: val, chapters: [] }); saveData(); renderTree(); }); }
+function addChapter(vid) { openModal('新建章节', '', val => { if(!val) return; let w = dbData.works.find(x => x.id === dbData.curW); if(!w) return; let v = w.volumes.find(x => x.id === vid); if(!v) return; let id = Date.now().toString(); v.chapters.push({ id, title: val, content: '', history: [] }); saveData(); renderTree(); openChapter(id); }); }
+
+let curModalCb = null; function openModal(title, defVal, cb) { $('modalTitle').textContent = title; $('modalInput').value = defVal || ''; $('modal').classList.remove('hidden'); curModalCb = cb; }
+function closeModal() { $('modal').classList.add('hidden'); curModalCb = null; }
+function submitModal() { if(curModalCb) curModalCb($('modalInput').value.trim()); closeModal(); }
+function openSettings() { $('settingsModal').classList.remove('hidden'); } function closeSettings() { $('settingsModal').classList.add('hidden'); }
+function toggleSidebar(side, toIcon) { let app = $('app'), sb = $(side === 'L' ? 'sidebarL' : 'sidebarR'); if(app.classList.contains(side==='L'?'left-hidden':'right-hidden')) { app.classList.remove(side==='L'?'left-hidden':'right-hidden'); sb.classList.remove('collapsed'); return; } if(sb.classList.contains('collapsed')) { sb.classList.remove('collapsed'); } else if(toIcon || window.innerWidth <= 820) { sb.classList.add('collapsed'); } else { app.classList.add(side==='L'?'left-hidden':'right-hidden'); sb.classList.remove('collapsed'); } }
+function exportData() { let a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(dbData, null, 2)], {type: 'application/json'})); a.download = '落纸备份_' + new Date().toLocaleDateString() + '.json'; a.click(); }
+function importData(input) { let file = input.files[0]; if(!file) return; let reader = new FileReader(); reader.onload = e => { try { let data = JSON.parse(e.target.result); if(data.works) { dbData = data; if(!dbData.essays) dbData.essays=[]; saveData(); location.reload(); alert('恢复成功'); } } catch(err) { alert('JSON错误'); } }; reader.readAsText(file); input.value = ''; }
+
+function switchTab(t) { document.querySelectorAll('.right-tabs button').forEach(b => b.classList.remove('active')); document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active')); if(window.event && window.event.target) window.event.target.classList.add('active'); else { let idx = {timeline:0, drafts:1, annos:2, history:3}[t]; if(idx !== undefined) document.querySelectorAll('.right-tabs button')[idx].classList.add('active'); } let tabEl = $('tab-'+t); if(tabEl) tabEl.classList.add('active'); if(t === 'timeline') renderTimeline(); if(t === 'drafts') renderDrafts(); if(t === 'annos') renderAnnos(); if(t === 'history') renderHistory(); }
+function renderTimeline() { let list = $('timelineList'); if(!list) return; list.innerHTML = ''; dbData.timeline.forEach((item, i) => { list.innerHTML += `<div class="timeline-item"><div><b>${item.time}</b> - ${item.event}</div><span class="del-mini" onclick="delTimeline(${i})">✖</span></div>`; }); }
+function addTimeline() { openModal('时间线(格式:时间|事件)', '帝国历302年|主角觉醒', val => { if(!val) return; let p = val.split('|'); dbData.timeline.push({time: p[0]||'未知', event: p[1]||val}); saveData(); renderTimeline(); }); }
+function delTimeline(i) { dbData.timeline.splice(i,1); saveData(); renderTimeline(); }
+function renderDrafts() { let list = $('draftList'); if(!list) return; list.innerHTML = ''; dbData.drafts.forEach((item, i) => { list.innerHTML += `<div class="draft-item">${item.text}<br><span style="font-size:10px;color:var(--muted)">${item.date}</span><span class="del-mini" onclick="delDraft(${i})">✖</span></div>`; }); }
+function addDraft() { openModal('记录灵感', '', val => { if(!val) return; dbData.drafts.push({text: val, date: new Date().toLocaleDateString()}); saveData(); renderDrafts(); }); }
+function delDraft(i) { dbData.drafts.splice(i,1); saveData(); renderDrafts(); }
+function renderAnnos() { let list = $('annoList'); if(!list) return; list.innerHTML = ''; let myAnnos = dbData.annos.filter(a => a.cid === dbData.curC); myAnnos.forEach((item) => { list.innerHTML += `<div class="anno-item">${item.text}<span class="del-mini" onclick="delAnno('${item.id}')">✖</span></div>`; }); if(!myAnnos.length) list.innerHTML = '<div style="text-align:center;color:var(--muted);font-size:12px;margin-top:20px">当前章节暂无批注</div>'; }
+function addAnno() { openModal('添加本章批注', '', val => { if(!val) return; dbData.annos.push({id: Date.now().toString(), cid: dbData.curC, text: val}); saveData(); renderAnnos(); }); }
+function delAnno(id) { dbData.annos = dbData.annos.filter(a => a.id !== id); saveData(); renderAnnos(); }
+function renderHistory() { let list = $('historyList'); if(!list) return; list.innerHTML = ''; let work = dbData.works.find(w => w.id === dbData.curW); if(!work) return; let ch = null; work.volumes.forEach(v => { let f = v.chapters.find(c => c.id === dbData.curC); if(f) ch = f; }); if(!ch || !ch.history || !ch.history.length) { list.innerHTML = '<div style="text-align:center;color:var(--muted);font-size:12px;margin-top:20px">暂无历史版本</div>'; return; } ch.history.forEach((h, i) => { list.innerHTML += `<div class="timeline-item"><div style="font-size:11px;color:var(--muted);margin-bottom:4px">${h.date}</div><div style="font-size:12px;height:40px;overflow:hidden;text-overflow:ellipsis">${h.text.slice(0,50)}...</div><button style="width:100%;margin-top:8px" onclick="restoreHistory(${i})">恢复</button></div>`; }); }
+function restoreHistory(i) { let work = dbData.works.find(w => w.id === dbData.curW); if(!work) return; let ch = null; work.volumes.forEach(v => { let f = v.chapters.find(c => c.id === dbData.curC); if(f) ch = f; }); if(ch && ch.history[i]) { if(confirm('恢复会覆盖当前正文，确定吗？')) { ch.content = ch.history[i].text; $('editor').value = ch.content; saveData(); updateStats(); } } }
+setInterval(() => { let work = dbData.works.find(w => w.id === dbData.curW); if(!work) return; work.volumes.forEach(v => { let ch = v.chapters.find(c => c.id === dbData.curC); if(ch && ch.content) { if(!ch.history) ch.history = []; if(ch.history.length === 0 || ch.history[0].text !== ch.content) { ch.history.unshift({date: new Date().toLocaleTimeString(), text: ch.content}); if(ch.history.length > 5) ch.history.pop(); saveData(); renderHistory(); } } }); }, 60000);
+
+let isDragging = false, startX = 0, startW = 0, curSide = '';
+['handleL','handleR'].forEach(id => { 
+  let el = $(id); if(!el) return;
+  el.addEventListener('mousedown', e => { isDragging = true; startX = e.clientX; curSide = id==='handleL'?'L':'R'; startW = $(id==='handleL'?'sidebarL':'sidebarR').offsetWidth; }); 
+  el.addEventListener('touchstart', e => { isDragging = true; startX = e.touches[0].clientX; curSide = id==='handleL'?'L':'R'; startW = $(id==='handleL'?'sidebarL':'sidebarR').offsetWidth; }, {passive:true}); 
+});
+document.addEventListener('mousemove', e => { 
+  if(!isDragging) return; 
+  let w = curSide==='L' ? startW + (e.clientX-startX) : startW - (e.clientX-startX); 
+  if(w>50 && w<600) { 
+    $(curSide==='L'?'sidebarL':'sidebarR').style.width = w+'px'; 
+    $(curSide==='L'?'sidebarL':'sidebarR').classList.remove('collapsed'); 
+  } 
+});
+document.addEventListener('touchmove', e => { 
+  if(!isDragging) return; 
+  let w = curSide==='L' ? startW + (e.touches[0].clientX-startX) : startW - (e.touches[0].clientX-startX); 
+  if(w>50 && w<600) { 
+    $(curSide==='L'?'sidebarL':'sidebarR').style.width = w+'px'; 
+    $(curSide==='L'?'sidebarL':'sidebarR').classList.remove('collapsed'); 
+  } 
+}, {passive:false});
+document.addEventListener('mouseup', () => { isDragging = false; }); 
+document.addEventListener('touchend', () => { isDragging = false; });
+
+initData();
+window.switchMode=switchMode; window.changeWork=changeWork; window.editWork=editWork; window.newVolume=newVolume; window.addChapter=addChapter; window.moveChapter=moveChapter; window.toggleSidebar=toggleSidebar; window.togglePreview=togglePreview; window.toggleHelp=toggleHelp; window.openSettings=openSettings; window.closeSettings=closeSettings; window.setTheme=setTheme; window.setStyle=setStyle; window.toggleTypewriter=toggleTypewriter; window.setGoal=setGoal; window.uploadBg=uploadBg; window.doUndo=doUndo; window.doRedo=doRedo; window.openExportModal=openExportModal; window.closeExportModal=closeExportModal; window.generateImage=generateImage; window.toggleSplit=toggleSplit; window.doSearch=doSearch; window.switchTab=switchTab; window.addTimeline=addTimeline; window.delTimeline=delTimeline; window.addDraft=addDraft; window.delDraft=delDraft; window.addAnno=addAnno; window.delAnno=delAnno; window.restoreHistory=restoreHistory; window.closeModal=closeModal; window.submitModal=submitModal; window.closeWorkModal=closeWorkModal; window.submitWork=submitWork; window.importData=importData; window.exportData=exportData;
+</script>
+</body>
+</html>
